@@ -1,0 +1,15 @@
+*.pyc
+*.pywc
+*.bak
+*.bak_*
+*_log.txt
+*.dmp
+*.sav
+*.lnk
+backup*/
+__pycache__/
+coop_perfil*.txt
+coop_pc2_*.txt
+coop_config.txt
+coop_criador.cfg
+coop_instalado.txt
