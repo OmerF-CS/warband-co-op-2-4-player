@@ -26,6 +26,8 @@ import sys
 import time
 import zlib
 
+from coop_extras import Extras   # 3-4 jogadores (experimental)
+
 TICK = 0.05
 CHUNK = 65536                 # bytes do save por mensagem (v78: 64 KB, compactados)
 WORLD_NAME = "sg08.sav"         # o jogo so lista saves sg00..sg08: o mundo do host usa o ULTIMO slot
@@ -840,6 +842,19 @@ def liberar_arquivo(path):
     return True
 
 
+def preparar_mundo(path, size):
+    """(tipo, dados) do save para a rede; (None, None) se ele mudou ou nao deu para ler"""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except (IOError, OSError) as e:
+        log("nao consegui ler %s: %s" % (path, e))
+        return None, None
+    if len(data) != size:
+        return None, None
+    return "Z", zlib.compress(liberar_dados(data), 6)
+
+
 class Helper(object):
     def __init__(self, luadir, savedir=None, gamedir=None, sair_com_jogo=False):
         j = lambda n: os.path.join(luadir, n)
@@ -927,6 +942,7 @@ class Helper(object):
         self.game_seen = False
         self.game_gone = 0
         self.game_next = 0.0
+        self.extras = Extras(self, write_text, read_text, log, CHUNK, TIMEOUT, preparar_mundo)
 
     # ------------------------------------------------------------ estado
     def set_state(self, state, detail=""):
@@ -1029,6 +1045,7 @@ class Helper(object):
         ok = self.modulos_ok()
         text += "mod=%s\r\npeermod=%s\r\nmodok=%s\r\n" % (
             self.meu_modulo(), getattr(self, "peer_module", None) or "", "" if ok is None else ("1" if ok else "0"))
+        text += self.extras.status()
         if force or now - self.last_status_time >= STATUS_EVERY:
             self.last_status_time = now
             write_text(self.status_path, text)
@@ -1532,6 +1549,8 @@ class Helper(object):
 
     # ------------------------------------------------------------ conexao
     def close_all(self):
+        self.extras.fechar("host_closed")
+        self.extras.cliente_zerar()
         for s in (self.sock, self.listener):
             if s is not None:
                 try:
@@ -1563,7 +1582,7 @@ class Helper(object):
             l = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             l.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             l.bind(("0.0.0.0", port))
-            l.listen(1)
+            l.listen(4)
             l.setblocking(0)
             self.listener = l
             log("HOST aguardando na porta %d ..." % port)
@@ -1599,6 +1618,8 @@ class Helper(object):
         self.tx = None
         self.reset_taken()
         self.abort_rx()
+        self.extras.fechar("p2_left")
+        self.extras.cliente_zerar()
         log("conexao encerrada: %s" % why)
         if self.mode == "host":
             self.set_state("waiting", "")          # o host continua esperando outro jogador
@@ -2396,6 +2417,8 @@ class Helper(object):
             return
         out = out.strip()
         if out and out != self.last_out:
+            if self.mode == "host":
+                self.extras.de_msg(1, out.replace("\n", " "))
             if self.send_line("M|" + out.replace("\n", " ")):
                 self.last_out = out
                 log("enviado (antes do comando): %s" % out)
@@ -2442,12 +2465,21 @@ class Helper(object):
                     self.dl_t = time.time()
                     self.dl_contar(1)
                 elif line.startswith("S|"):
+                    if self.mode == "host":
+                        self.extras.de_snapshot(2, line[2:])
                     self.snap_seq += 1
                     write_text(self.snap_in_path, "%d|%s\r\n" % (self.snap_seq, line[2:]))
                 elif line.startswith("M|"):
                     self.in_seq += 1
-                    write_text(self.in_path, "%d|%s\r\n" % (self.in_seq, line[2:]))
+                    msg = line[2:]
+                    if self.mode == "host":
+                        self.extras.de_msg(2, msg)
+                        msg = self.extras.pedidos(msg, 1)
+                    write_text(self.in_path, "%d|%s\r\n" % (self.in_seq, msg))
                     log("recebido: %s" % line[2:])
+                elif self.mode == "join" and self.extras.cliente_linha(line):
+                    if self.sock is None:
+                        return
                 elif line.startswith("D|"):                    # v90: modulo do jogo do outro jogador
                     novo = line[2:].strip()
                     if novo != getattr(self, "peer_module", None):
@@ -2470,6 +2502,8 @@ class Helper(object):
                 if self.send_line("D|" + meu):
                     self.mod_sock, self.mod_enviado = self.sock, meu
                     self.send_line("V|" + self.minha_versao())
+        if self.sock is not None and self.mode == "host":
+            self.extras.tick()
         if self.sock is not None:
             self.maybe_start_world_send()
             # v78: varios pedacos por volta (ate ~0,2 s), nao 1 a cada 0,05 s (era o limite de ~650 KB/s)
@@ -2486,6 +2520,8 @@ class Helper(object):
             if snap is not None:
                 snap = snap.strip()
                 if snap and snap != self.last_snap_out:
+                    if self.mode == "host":
+                        self.extras.de_snapshot(1, snap.replace("\n", " "))
                     if self.send_line("S|" + snap.replace("\n", " ")):
                         self.last_snap_out = snap
         if self.sock is not None:
@@ -2504,7 +2540,11 @@ class Helper(object):
             if out is not None:
                 out = out.strip()
                 if out and out != self.last_out:
-                    if self.send_line("M|" + out.replace("\n", " ")):
+                    msg = out.replace("\n", " ")
+                    if self.mode == "host":
+                        self.extras.de_msg(1, msg)
+                        msg = self.extras.pedidos(msg, 2)
+                    if self.send_line("M|" + msg):
                         self.last_out = out
                         log("enviado: %s" % out)
 

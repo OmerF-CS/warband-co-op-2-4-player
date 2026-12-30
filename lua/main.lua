@@ -965,6 +965,12 @@ function coop_tick()
       texto = TR("Erro: ", "Error: ", "Hata: ") .. tostring(st.detail or TR("desconhecido", "unknown", "bilinmiyor"))
     elseif st.state == "idle" and st.detail == "host_closed" then
       texto = TR("O host fechou o lobby.", "The host closed the lobby.", "Host lobiyi kapatt\196\177.")
+    elseif st.state == "idle" and st.detail == "full" then
+      texto = TR("O lobby esta cheio.", "The lobby is full.", "Lobi dolu.")
+    elseif st.state == "idle" and st.detail == "diff_version" then
+      texto = TR("O host usa outra versao do mod.", "The host uses a different version of the mod.", "Host modun farkl\196\177 bir s\195\188r\195\188m\195\188n\195\188 kullan\196\177yor.")
+    elseif st.state == "idle" and st.detail == "p2_left" then
+      texto = TR("O jogador 2 saiu: entre de novo.", "Player 2 left: join again.", "2. oyuncu \195\167\196\177kt\196\177: yeniden kat\196\177l\196\177n.")
     elseif st.state == "idle" and st.detail == "lost" then
       texto = TR("A conexao com o host foi perdida.", "The connection to the host was lost.", "Host ile ba\196\159lant\196\177 koptu.")
     else
@@ -1130,7 +1136,7 @@ local NOMES_FANTASMA = { ["Jogador 2"] = true, ["Jogador 1 (Host)"] = true, ["Pl
 local function limpar_orfas()
   local removidas = 0
   for id = 1, 3000 do
-    if id ~= ghost then
+    if id ~= ghost and not (COOP_XJ and COOP_XJ.eh(id)) then      -- (imagens vivas dos jogadores 3-4 ficam)
       local pok, naoFalhou = pcall(game.party_is_active, id)
       if pok and naoFalhou == true then
         game.str_store_party_name(5, id)
@@ -1533,6 +1539,7 @@ local function autosave()
   ghost = nil
   alvo, atual = nil, nil
   if COOP_GADO then pcall(COOP_GADO.limpar) end                  -- v121: imagens do gado do outro jogador
+  if COOP_XJ then pcall(COOP_XJ.limpar) end                      -- 3-4 jogadores (CO vem mais abaixo)
   if COOP_YAMA and COOP_YAMA.varrer_tudo then pcall(COOP_YAMA.varrer_tudo, "antes do salvamento") end   -- [yama-1]
   local ok, err = pcall(game.auto_save)
   if ok then
@@ -1939,6 +1946,10 @@ end
 
 -- receptor: traduz de volta; nil = alvo que nao existe (ou nao e o mesmo) aqui
 function CO.alvo_local(o, principal)
+  if CO.sou_extra() then                    -- 3-4 jogadores: -2/-3 sao o host e o jogador 2; o ghost aqui e o host
+    if o == -2 then return CO.dono_real() == 1 and ghost or nil end
+    if o == -3 then return CO.dono_real() == 2 and ghost or nil end
+  end
   if o == -2 then return ghost end
   if o == -3 then return principal end
   if type(o) ~= "number" or o <= 0 then return nil end
@@ -2579,6 +2590,7 @@ function CO.aplicar_estado(txt)
     -- v47: o dono escreve nos termos dele: o reino dele e o meu "outro" e vice-versa
     local a, b, v = CO.tf(tonumber(sa)), CO.tf(tonumber(sb)), tonumber(sv)
     local ok, l = pcall(game.store_relation, 0, a, b)
+    if CO.extra_ignora(tonumber(sa), sup, outroF) or CO.extra_ignora(tonumber(sb), sup, outroF) or a == b then ok = false end
     if ok and type(l) == "number" and l ~= v then
       if (v < 0) ~= (l < 0) and a ~= sup and b ~= sup and a ~= outroF and b ~= outroF then
         -- mudou guerra <-> paz no dono: roda o script do modulo (mensagens, tregua, cercos, missoes)
@@ -3250,8 +3262,8 @@ local function rep_entrada(T, e)
     if d2 < REP_RESPEITO2 and RV.gu[id] and RV.gu[id].h == e.h and T.ts then CO.guia_amostra(RV.gu[id], e.x, e.y, T.ts); RV.gu[id].visto = T end
     if d2 < REP_RESPEITO2 and not CO.tempo_parado() then repStats.perto = repStats.perto + 1; RV.cor[id] = nil; return end   -- encontro em andamento?
   end
-  if id == T.principal or id == ghost then return end
-  RV.segue[id] = (e.o == -3 and (e.b == 1 or e.b == 3 or e.b == 10)) or nil      -- v125: ordem de seguir a mim: anda com a IA daqui
+  if id == T.principal or id == ghost or CO.XJ.eh(id) then return end
+  RV.segue[id] = (e.o == -3 and not CO.sou_extra() and (e.b == 1 or e.b == 3 or e.b == 10)) or nil      -- v125: ordem de seguir a mim: anda com a IA daqui
   local okA, ativo = pcall(game.party_is_active, id)
   if not (okA and ativo == true) then return end
   game.str_store_party_name(5, id)
@@ -3556,6 +3568,7 @@ end
 
 -- sou elegivel (relogio andando) mas nao sou o dono: preciso do estado antes de enviar qualquer coisa
 local function rep_tentar_assumir(agora, papel)
+  if CO.sou_extra() then return end                   -- 3-4 jogadores: so o host e o jogador 2 mandam no mundo
   if not repPeer.dono then return end                  -- ainda nao ouvi o outro PC nesta conexao: espera
   if (agora - repPeer.t) < 1500 then
     -- o dono esta vivo: pede o mundo completo e so assume quando ele chegar (rep_aplicar)
@@ -3911,6 +3924,7 @@ function CO.esp_ver_topo()
   local E = CO.E
   for _, e in ipairs(repLista) do if e.id > E.topo then E.topo = e.id end end
   if ghost and ghost > E.topo then E.topo = ghost end
+  for _, I in pairs(CO.XJ.img) do if I.id > E.topo then E.topo = I.id end end
 end
 
 -- v135 (teste 28/12: 2 covis no mesmo lugar no PC1, 1 no PC2): o covil nasce ESCONDIDO (pf_disabled) e cada PC so mostra
@@ -4003,7 +4017,7 @@ function CO.esp_completo(T, agora)
     end
     if cov[id] == nil and CO.grupo_existe(id) and CO.covis_tpl()[CO.esp_modelo(id)] then cov[id] = true end
     if id > maxFixa and id ~= T.principal then
-      if id == ghost then col[id] = true
+      if id == ghost or CO.XJ.eh(id) then col[id] = true
       elseif not CO.grupo_existe(id) then
         if E.mortos[id] and agora - E.mortos[id] < 60000 then
           local ja = false
@@ -4113,7 +4127,7 @@ function CO.esp_receptor_tick(agora)
     if not id then break end
     E.fora[id] = nil
     local d, mp = E.desc[id], game.const.p_main_party
-    if d and CO.grupo_existe(id) and id ~= ghost and id ~= mp and not (E.trp[id] and agora - E.trp[id].t < 8000)
+    if d and CO.grupo_existe(id) and id ~= ghost and not CO.XJ.eh(id) and id ~= mp and not (E.trp[id] and agora - E.trp[id].t < 8000)
        and COOP_YAMA.oponente(id) ~= mp and COOP_YAMA.oponente(mp) ~= id then
       CO.esp_aplicar(id, d, false)
       repComuns[id] = CO.ident(id)
@@ -4336,7 +4350,7 @@ function CO.esp_orfaos(ta, agora)
   local base = math.max(E.topo, ta)
   for id = base + 1, base + 400 do if CO.grupo_existe(id) then E.topo = id end end
   for id = ta + 1, math.min(E.topo, ta + 400) do
-    if id ~= ghost and CO.grupo_existe(id) and CO.esp_efemero(id) and COOP_YAMA.oponente(id) ~= game.const.p_main_party then
+    if id ~= ghost and not CO.XJ.eh(id) and CO.grupo_existe(id) and CO.esp_efemero(id) and COOP_YAMA.oponente(id) ~= game.const.p_main_party then
       local d = CO.esp_descrever(id)
       if d then E.orf[id] = { txt = d, t = agora }; n = n + 1 end
     end
@@ -4861,6 +4875,152 @@ function CO.con_ver()
   return CO.conVer
 end
 
+-- =====================================================================================================
+-- 3-4 JOGADORES (EXPERIMENTAL). O auxiliar do host aceita os jogadores 3 e 4 (lua\coop_max_jogadores.txt; ver
+-- coop_tools\coop_extras.py). Tudo entre o host (1) e o jogador 2 continua igual. O jogador 3/4:
+--   * recebe o mundo como o jogador 2, mas nunca vira dono dele;
+--   * anda, luta contra grupos da IA (o grupo derrotado some para todos) e aparece no mapa dos outros;
+--   * ainda NAO tem: batalha/duelo/doacao com outro jogador, vassalagem, reino proprio visto pelos outros.
+-- Cada jogador que nao e o "outro jogador" de sempre (ghost) e um grupo-imagem: marca 909 = 7348, como o gado do outro
+-- jogador (COOP_GADO): fora da replica, fora do save e removido por limpar_orfas.
+-- =====================================================================================================
+CO.XJ = { img = {}, lidoT = -1e9, batT = -1e9, quadroT = nil }
+COOP_XJ = CO.XJ
+
+function CO.meu_pid()
+  local st = ultimoStatus
+  if not st then return 0 end
+  return tonumber(st.pid or "") or (st.role == "host" and 1 or 2)
+end
+
+function CO.sou_extra() return ultimoStatus ~= nil and ultimoStatus.role == "join" and CO.meu_pid() >= 3 end
+
+-- quem manda o mundo agora (1 = host, 2 = jogador 2); so interessa ao extra
+function CO.dono_real() return tonumber(ultimoStatus and ultimoStatus.dono or "") or 1 end
+
+-- extra: nos termos do dono, s e o proprio dono e o e "o outro" dele. Para o extra o host e "o outro jogador" e o
+-- jogador 2 nao tem lugar: true = fala do jogador 2 (nao aplicar)
+function CO.extra_ignora(v, s, o)
+  if not CO.sou_extra() then return false end
+  if CO.dono_real() == 2 then return v == s end
+  return v == o
+end
+
+function CO.XJ.eh(id)
+  for _, I in pairs(CO.XJ.img) do if I.id == id then return true end end
+  return false
+end
+
+function CO.XJ.vivo(I) return COOP_GADO.vivo(I.id) and COOP_GADO.slot(I.id, 909) == 7348 end
+
+function CO.XJ.tirar(pid)
+  local I = CO.XJ.img[pid]
+  CO.XJ.img[pid] = nil
+  if I and CO.XJ.vivo(I) then remover_seguro(I.id) end
+end
+
+function CO.XJ.limpar() for pid = 2, 4 do CO.XJ.tirar(pid) end end
+
+function CO.XJ.nome(pid) return TR("Jogador ", "Player ", "Oyuncu ") .. pid end
+
+function CO.XJ.por(I, x, y)
+  I.x, I.y = x, y
+  pcall(game.party_set_position, I.id, game.pos.new({ o = vector3.new({ x = x, y = y, z = 0 }) }))
+end
+
+function CO.XJ.criar(pid, x, y)
+  local c = game.const
+  if not pcall(game.spawn_around_party, c.p_main_party, c.pt_looters) then return nil end
+  local id = tonumber(game.reg0)
+  if not id or id <= 0 then return nil end
+  if id > CO.E.topo then CO.E.topo = id end                       -- este numero ja foi gasto aqui
+  pcall(game.party_set_slot, id, 909, 7348)
+  pcall(game.party_clear, id)
+  pcall(game.party_add_members, id, c.trp_looter, 1)
+  pcall(game.party_set_faction, id, c.fac_neutral)
+  pcall(game.party_set_ai_initiative, id, 0)
+  pcall(game.party_set_ai_behavior, id, c.ai_bhvr_hold or 0)
+  icone_fantasma(id)
+  local I = { id = id, n = 1 }
+  CO.XJ.por(I, x, y)
+  log("jogador " .. pid .. " no mapa (grupo " .. id .. ")")
+  return I
+end
+
+function CO.XJ.ler(pid, agora, papel)
+  local X = CO.XJ
+  local t = ler("coop_x_" .. pid .. ".txt") or ""
+  local px, py, pn = t:match("^%d+|pos|(%-?[%d%.]+)|(%-?[%d%.]+)|(%d+)")
+  px, py, pn = tonumber(px), tonumber(py), tonumber(pn)
+  local pm, meu = tonumber(t:match("|mid|(%-?%d+)")), CO.mundo_id("join")
+  if not (px and py) or t:match("|oc|1") or (pm and pm > 0 and meu > 0 and pm ~= meu) then X.tirar(pid); return end
+  local I = X.img[pid]
+  if I and not X.vivo(I) then X.img[pid] = nil; I = nil end
+  if not I then
+    if not CO.esp_fantasma_ok(agora, papel, nil) then return end   -- depois das copias (o numero do grupo nao pode ser gasto)
+    I = X.criar(pid, px, py)
+    if not I then return end
+    X.img[pid] = I
+  end
+  I.ax, I.ay = px, py
+  pn = math.max(1, math.min(999, pn or 1))
+  if I.n ~= pn then
+    I.n = pn
+    pcall(game.party_clear, I.id)
+    pcall(game.party_add_members, I.id, game.const.trp_looter, pn)
+  end
+  local nm = t:match("|nm|([^|\r\n]*)")
+  if not nm or nm == "" then nm = X.nome(pid) end
+  if I.nm ~= nm then I.nm = nm; pcall(game.party_set_name, I.id, nm) end
+  local bn = tonumber(t:match("|ban|(%d+)"))
+  if bn and bn ~= I.ban then I.ban = bn; pcall(game.party_set_banner_icon, I.id, bn) end
+end
+
+-- todo tick do mapa, conectado
+function CO.XJ.tick(agora, papel)
+  local X, eu = CO.XJ, CO.meu_pid()
+  if agora - X.lidoT >= 200 or agora < X.lidoT then
+    X.lidoT = agora
+    for pid = 2, 4 do
+      -- host: o 2 e o ghost de sempre; jogador 2: o host e o ghost e ele mesmo e o 2
+      if pid ~= eu and not (papel == "host" and pid == 2) then X.ler(pid, agora, papel) end
+    end
+  end
+  local dt = agora - (X.quadroT or agora)
+  X.quadroT = agora
+  local f = math.min(1, math.max(0, dt) / 1000 * 6)
+  for _, I in pairs(X.img) do
+    local dx, dy = I.ax - I.x, I.ay - I.y
+    local d2 = dx * dx + dy * dy
+    if d2 > 0.0001 and X.vivo(I) then
+      if d2 > 9 then X.por(I, I.ax, I.ay) else X.por(I, I.x + dx * f, I.y + dy * f) end
+    end
+  end
+  if agora - X.batT >= 500 or agora < X.batT then                  -- imagem nunca luta
+    X.batT = agora
+    for _, I in pairs(X.img) do
+      if X.vivo(I) and COOP_YAMA.oponente(I.id) >= 0 then pcall(COOP_YAMA.sair, I.id) end
+    end
+  end
+end
+
+-- encontro no mapa: texto do aviso, ou nil = segue o caminho de sempre
+function CO.XJ.encontro(p1, p2)
+  for pid, I in pairs(CO.XJ.img) do
+    if I.id == p1 or I.id == p2 then
+      local n = tostring(I.nm or CO.XJ.nome(pid))
+      return TR("Ainda nao da para interagir com " .. n .. " no modo de 3-4 jogadores.", "You cannot interact with " .. n .. " yet in 3-4 player mode.",
+        "3-4 oyunculu modda hen\195\188z etkile\197\159ime ge\195\167emezsiniz: " .. n .. ".")
+    end
+  end
+  return nil
+end
+
+function CO.XJ.so_dois()
+  return TR("Os jogadores 3 e 4 ainda nao podem fazer isto com outro jogador.", "Players 3 and 4 cannot do this with another player yet.",
+    "3. ve 4. oyuncu bunu ba\197\159ka bir oyuncuyla hen\195\188z yapamaz.")
+end
+
 local function mundo_tick(data)
   -- o tempo do jogo voltou: e outro mundo (jogo novo ou save carregado)
   if ultimaData and data < ultimaData - 1 then ghost = nil; alvo, atual = nil, nil; limpezaFeita = false; proximoAutoSave = nil; perfil_reiniciar(); mundoAvisado = false; rel_reiniciar(); replica_reiniciar(); CO.e2 = "esperando"; CO.e2Arq, CO.idFeito, CO.perfilExtraUlt = nil, false, nil; CO.reinos_reiniciar(); CO.pvpIni, CO.pvpHostFeito, CO.preso, CO.pvpPend = false, false, nil, nil; CO.carrega = nil; FANTASMA_OCULTO = nil end
@@ -4884,6 +5044,7 @@ local function mundo_tick(data)
   exp_tempo(data)
   if not limpezaFeita and constantes_ok() then
     limpezaFeita = true
+    CO.XJ.img = {}                                            -- 3-4 jogadores: as do mundo anterior (limpar_orfas tira as que sobrarem)
     limpar_orfas()
     COOP_GADO.mundo_novo()
     CO.esp_zerar(); CO.seg_zerar(); CO.esp_marca(0)          -- v123
@@ -4949,6 +5110,10 @@ local function mundo_tick(data)
 
   local agora = getTime()
   replica_passos(agora)
+  if CO.conectado then                                    -- 3-4 jogadores
+    local okX, errX = pcall(CO.XJ.tick, agora, CO.papel)
+    if not okX then aviso_unico("xj", "3-4 jogadores: erro: " .. tostring(errX)) end
+  end
   local okSg, errSg = pcall(CO.seg_tick, agora, data)     -- v135: cada um com o seu relogio
   if not okSg then aviso_unico("seg", "relogio: erro ao acompanhar o outro jogador: " .. tostring(errSg)) end
   pcall(CO.aux_tick, agora)                               -- v135
@@ -5009,6 +5174,7 @@ local function mundo_tick(data)
     end
     pcall(CO.outro_liberar)                -- v49: solta quem estava parado pelo encontro dele
     if ghost then remover_fantasma() end
+    pcall(CO.XJ.limpar)
     rel_reiniciar()
     replica_reiniciar()
     return
@@ -5918,6 +6084,7 @@ end
 function CO.tf(f)
   local s, o = game.const.fac_player_supporters_faction, game.const.fac_coop_outro_reino
   if not (o and s) then return f end
+  if CO.sou_extra() and (f == s or f == o) then return o end      -- 3-4 jogadores: nada dos outros vira meu
   if f == s then return o elseif f == o then return s end
   return f
 end
@@ -5925,6 +6092,7 @@ end
 function CO.tt(t)
   local p, o = game.const.trp_player, game.const.trp_coop_outro_jogador
   if not (o and p) then return t end
+  if CO.sou_extra() and (t == p or t == o) then return o end
   if t == p then return o elseif t == o then return p end
   return t
 end
@@ -6102,6 +6270,13 @@ function CO.trocar_mundo()
   -- 5b) v58: a minha posicao politica segundo o MUNDO (o host guarda: lorde do outro jogador = eu, slot 952 = ja tem)
   CO.pc2Pol = nil
   local okM, marcado = pcall(game.troop_get_slot, 0, Q, 952)
+  if CO.sou_extra() then                  -- 3-4 jogadores: o que o save guarda em Q e do jogador 2: comeco sem reino
+    marcado = 0
+    pcall(game.faction_set_slot, S, 21, 2)                       -- sfs_inactive
+    pcall(game.faction_set_slot, S, 11, -1)
+    for f = S + 1, (c.fac_kingdoms_end or 21) - 1 do pcall(game.set_relation, S, f, 0) end
+    pcall(game.set_relation, S, O, 0)
+  end
   local okQ, fq = pcall(game.store_troop_faction, 0, Q)
   if okM and marcado == 1 and okQ and co_num(fq) then
     local f = CO.tf(fq)                                  -- nos meus termos
@@ -6319,6 +6494,7 @@ function CO.rk_aplicar(txt)
   for sf, sv in (d.r or ""):gmatch("(%d+):(%-?%d+)") do
     local f = CO.tf(tonumber(sf))
     local ok, v = pcall(game.store_relation, 0, O, f)
+    if f == O then ok = false end                                    -- (jogador 3/4)
     local sv2 = tonumber(sv)
     if f == S and sv2 < 12 and CO.vas_juntos(k) then sv2 = 12 end   -- v122: rei e vassalo: a relacao antiga nao volta
     if f == S and sv2 > -40 and CO.vas.trai then sv2 = -40 end      -- v125: traicao que ele ainda nao soube
@@ -6879,6 +7055,8 @@ function coop_encontro(p1, p2)
   if CO.carrega then                                 -- v88: PC2 ainda carregando o personagem
     return 1, TR("Carregando seu personagem...", "Loading your character...", "Karakteriniz y\195\188kleniyor..."), ""
   end
+  local okX, avisoX = pcall(CO.XJ.encontro, p1, p2)
+  if okX and avisoX then return 1, avisoX, "" end
   if COOP_GADO.imagem(p1) then                       -- v121: gado do outro jogador: so ele mexe
     local dono = tostring(ghostNome or TR("outro jogador", "the other player", "di\196\159er oyuncu"))
     return 1, TR("Este gado e de " .. dono .. ".", "This herd belongs to " .. dono .. ".",
@@ -6889,6 +7067,7 @@ function coop_encontro(p1, p2)
   local okN, aviso = pcall(CO.encontro_novo, p1, p2)         -- v130
   if okN and aviso then log("encontro: espera (" .. aviso .. ")"); return 1, aviso, "" end
   local okB, r, a, b = pcall(CO.encontro_bloqueio, p1, p2)
+  if okB and r and r ~= 0 and r ~= 1 and CO.sou_extra() then return 1, CO.XJ.so_dois(), "" end
   if okB and r == 4 then
     -- v58: menu entre jogadores: o outro PC fica sabendo (e fica perto de mim ate eu terminar)
     CO.meuEstado, CO.meuEstadoT = "dialogo:-2", getTime()
@@ -7676,6 +7855,11 @@ function CO.hb_escrever()
 end
 
 function CO.ev_enviar(tipo, dados)
+  if CO.sou_extra() then
+    pcall(game.display_message, CO.XJ.so_dois(), 0xFFAA33)
+    log("evento nao enviado (sou o jogador " .. CO.meu_pid() .. "): " .. tostring(tipo))
+    return
+  end
   CO.ev = { id = tostring(math.floor(getTime())), tipo = tipo, dados = tostring(dados or ""), t = getTime() }
   CO.hb_escrever()
   log("evento enviado ao outro jogador: " .. tipo .. " " .. CO.ev.dados)

@@ -19,6 +19,17 @@ To just play, use the Workshop version. This repository is for people who want t
 | `coop_launcher.bat` | Opens the launcher |
 | `game_variables.txt` | Game variables file used by the mod |
 
+## 3-4 players (experimental, off by default)
+
+The host creates `lua\coop_max_jogadores.txt` containing `3` or `4`. Without the file nothing changes (2 players). Everyone needs the same mod version.
+
+- Player 1 (host) and player 2 play exactly as before. Players 3 and 4 join afterwards with the same IP.
+- Players 3 and 4 get the host's world, see everyone on the map, and parties they defeat disappear for all.
+- Players 3 and 4 never own the world state. If player 2 leaves, they are disconnected and must join again.
+- **Not supported yet for players 3 and 4:** battles, duels, trades or vassalage with other players; sieges and own kingdoms are not shared.
+- Network side: `coop_tools/coop_extras.py`. Map side: `CO.XJ` in `lua/main.lua`.
+- Tests without the game: `python2.7 testes/teste_extras.py`; in a **copy** of `lua/`: `lua5.1 teste_mapa.lua host 1` (or `join 2`, `join 3`, `join 4`).
+
 ## Building
 
 1. Get the Workshop version and copy it to `Modules/warband_coop` in the Warband folder. Textures, `.brf` files, scenes, languages and `module.ini` are **not** in this repository.
