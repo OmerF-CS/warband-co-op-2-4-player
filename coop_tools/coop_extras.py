@@ -9,6 +9,7 @@
 #
 # Linhas novas na conexao (host -> cliente):  P|numero   W|quem e o dono do mundo (1/2)   X|numero|posicao   N|motivo
 #                         (cliente -> host):  XOK|numero (so uma versao que conhece este modo responde)
+#                         (host -> jogador 2): XE|numero|aviso E (quando o jogador 2 manda no mundo)
 from __future__ import print_function
 import base64
 import os
@@ -94,6 +95,9 @@ class Extra(object):
         self.fechar_em = None
 
     def por(self, linha):
+        # O socket e a fila usam bytes; os textos do jogo chegam em UTF-8.
+        if isinstance(linha, unicode):
+            linha = linha.encode("utf-8")
         self.fila += linha + "\n"
 
 
@@ -127,6 +131,19 @@ class Extras(object):
         self.x_ult[pid] = self.x_ult.get(pid, 0) + 1
         self.write_text(self.arq(pid), "%d|%s\r\n" % (self.x_ult[pid], txt) if txt else "")
 
+    def extra_event_path(self, pid):
+        return os.path.join(self.h.lua_dir, "coop_x_event_%d.txt" % pid)
+
+    def write_extra_event(self, pid, snapshot):
+        self.h.snap_seq += 1
+        self.write_text(self.extra_event_path(pid), "%d|%s\r\n" % (self.h.snap_seq, snapshot))
+
+    def clear_extra_events(self):
+        for pid in (3, 4):
+            path = self.extra_event_path(pid)
+            if os.path.exists(path):
+                self.write_text(path, "")
+
     def status(self):
         eu = 1 if self.h.mode == "host" else (self.pid or 2)
         return "pid=%d\r\ndono=%d\r\nextras=%d\r\n" % (eu, self.dono_cli if self.h.mode == "join" else self.dono,
@@ -152,6 +169,10 @@ class Extras(object):
             pid, _, txt = r.partition("|")
             if pid in ("2", "3", "4") and int(pid) != self.pid:
                 self.gravar_imagem(int(pid), txt)
+        elif t == "XE":
+            pid, _, snapshot = r.partition("|")
+            if self.pid in (0, 2) and pid in ("3", "4"):
+                self.write_extra_event(int(pid), snapshot)
         elif t == "N":
             self.h.drop("o host recusou: %s" % r, r if r in MOTIVOS else "lost")
         else:
@@ -162,6 +183,7 @@ class Extras(object):
     def zerar_dono(self):
         self.dono, self.ep_real, self.dono_t = 1, 0, 0.0    # quem manda o mundo (1 ou 2) e a epoca dele
         self.ep_x, self.versao = 0, 0                       # epoca que os extras veem: so sobe
+        self.clear_extra_events()
 
     def conferir_dono(self, src, epoca):
         now = time.time()
@@ -274,6 +296,15 @@ class Extras(object):
         e.fechar_em = time.time() + 3.0
         self.recusados.append(e)
 
+    def refusal_pending(self, e, now):
+        if now >= e.fechar_em or not self.enviar(e):
+            return False
+        # Fechar com D/V ainda por ler pode fazer o Winsock descartar o aviso N.
+        try:
+            return bool(e.sock.recv(65536))
+        except socket.error as err:
+            return getattr(err, "errno", None) in (11, 35, 10035)
+
     def tirar(self, e, por_que, motivo=None):
         self.log("jogador %d saiu: %s" % (e.pid, por_que))
         if self.c.get(e.pid) is e:
@@ -356,19 +387,18 @@ class Extras(object):
                 if self.h.sock is not None:
                     self.h.send_line("X|%d|%s" % (e.pid, img))
         elif t == "S" and e.pronto:
-            self.destruidos(r)
+            self.destruidos(e.pid, r)
 
-    def destruidos(self, txt):
-        """aviso "E" do extra (grupos que ele derrotou): vai ao dono do mundo como se fosse do outro PC principal"""
+    def destruidos(self, pid, txt):
+        """Traduz a epoca do aviso E para a epoca do dono e conserva o remetente."""
         p = txt.split("|", 5)
         if len(p) < 6 or p[2] != "E" or p[3] != str(self.ep_x):
             return
-        novo = "%s|%s|E|%d|%s|%s" % (p[0], "join" if self.dono == 1 else "host", self.ep_real, p[4], p[5])
+        snapshot = "%s|%s|E|%d|%s|%s" % (p[0], "join" if self.dono == 1 else "host", self.ep_real, p[4], p[5])
         if self.dono == 1:
-            self.h.snap_seq += 1
-            self.write_text(self.h.snap_in_path, "%d|%s\r\n" % (self.h.snap_seq, novo))
+            self.write_extra_event(pid, snapshot)
         elif self.h.sock is not None:
-            self.h.send_line("S|" + novo)
+            self.h.send_line("XE|%d|%s" % (pid, snapshot))
 
     def conferir_entrada(self, e):
         """mesma versao e mesmo modulo: so assim o mundo vai para ele"""
@@ -408,7 +438,7 @@ class Extras(object):
         while e.tx is not None and len(e.fila) < FILA_MUNDO:
             i = e.tx["i"]
             e.por("%s|%d|%d|%s" % (e.tx["t"], i, e.tx["n"],
-                                   base64.b64encode(e.tx["d"][i * self.chunk:(i + 1) * self.chunk]).decode("ascii")))
+                                   base64.b64encode(e.tx["d"][i * self.chunk:(i + 1) * self.chunk])))
             e.tx["i"] = i + 1
             if i + 1 >= e.tx["n"]:
                 e.tx = None
@@ -418,7 +448,7 @@ class Extras(object):
         self.aceitar()
         now = time.time()
         for e in list(self.recusados):
-            if not self.enviar(e) or not e.fila or now > e.fechar_em:
+            if not self.refusal_pending(e, now):
                 self.recusados.remove(e)
                 self.matar(e)
         for e in list(self.c.values()):

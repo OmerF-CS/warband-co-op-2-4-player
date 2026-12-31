@@ -2475,6 +2475,8 @@ class Helper(object):
                     if self.mode == "host":
                         self.extras.de_msg(2, msg)
                         msg = self.extras.pedidos(msg, 1)
+                    elif msg.startswith("fim|"):
+                        self.extras.clear_extra_events()
                     write_text(self.in_path, "%d|%s\r\n" % (self.in_seq, msg))
                     log("recebido: %s" % line[2:])
                 elif self.mode == "join" and self.extras.cliente_linha(line):

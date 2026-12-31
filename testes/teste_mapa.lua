@@ -77,5 +77,24 @@ if papel == "join" then
   t = io.open("coop_out.txt"):read("*a")
   if tonumber(pid) >= 3 then ok(not t:find("|own|join|", 1, true), "host calado: jogador 3/4 nao assume o mundo") end
 end
+if papel == "host" then
+  for id = 810, 814 do
+    local group = novo(id, "Saqueadores")
+    group.x, group.y = 63, 63
+  end
+  local hash = 59894    -- modelo 6, sem heroi, sem casa, faccao neutra
+  W("coop_snap_in.txt", string.format("1|1|join|E|0|0|#810:%d$\r\n", hash))
+  W("coop_x_event_3.txt", string.format("2|1|join|E|0|0|#811:%d$\r\n", hash))
+  W("coop_x_event_4.txt", string.format("3|1|join|E|0|0|#812:%d", hash))
+  anda(20)
+  ok(P[810] == nil and P[811] == nil and P[812] ~= nil, "aplica avisos completos e espera a gravacao parcial")
+  W("coop_x_event_4.txt", string.format("3|1|join|E|0|0|#812:%d,%d:%d$\r\n", hash, ib, hash))
+  W("coop_x_event_3.txt", string.format("4|2|join|E|1|0|#813:%d$\r\n", hash))
+  anda(20)
+  ok(P[812] == nil and P[813] ~= nil and P[ib] ~= nil, "aplica o segundo aviso sem tirar grupo de outra epoca ou jogador")
+  W("coop_x_event_3.txt", string.format("5|3|join|E|0|0|#814:%d$\r\n", hash + 1))
+  anda(20)
+  ok(P[814] ~= nil, "preserva um grupo com id igual e identidade diferente")
+end
 local log = io.open("coop_lua_log.txt"):read("*a")
 ok(not log:find("erro no mapa", 1, true) and not log:find("3-4 jogadores: erro", 1, true), "sem erro no log")

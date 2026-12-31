@@ -21,7 +21,7 @@ local function log(msg)
   end
 end
 
-log("main.lua v136 carregado (o jogador 2 cria o personagem dentro do jogo; torre de cerco: 42 h a 6 h; banquete e lordes saem do feudo tomado; guerra e paz contam o reino do outro jogador, com danos e treguas iguais nos dois PCs; lordes aliados e inimigos entram na batalha conjunta; aliados nao se ferem corpo a corpo; missoes do PC2 voltam com os grupos delas; dano e reacao do golpe certos no torneio; tropas dos jogadores nascem junto na batalha conjunta; quem entra no mundo ja sabe que o outro esta lutando; mensagem velha nao troca o dono do mundo; ataque do vassalo a um reino em paz chega a quem decide as guerras; aliados so podem ajudar; defesa de cerco conjunta; guerra e paz entre os dois reinos pelo ministro; grupos guiados com animacao; grupo em luta com um jogador travado e com o icone de luta desde o encontro; grupos perto do jogador andam sem parar, na velocidade do dono; feudo negado: aceitar, sair ou virar rei; lordes copiados nascem na cidade certa e nenhum PC assume o mundo com copias faltando; Acampar abre no 1o clique; feudos do rei vermelhos para o vassalo; cada jogador tem o seu relogio e so o dono do mundo cria grupos (copias iguais no outro PC); companheiro vassalo nos dois PCs; crash do mapa: batalhas nao sao mais encerradas duas vezes; gado do outro jogador aparece como gado; auxiliar: conexao nao cai mais quando o PC trava alguns segundos (espera 15 s; checagem do jogo em segundo plano); cavalo dos bonecos de volta como na v120i (o andar de verdade teleportava mais); torneio: Tab = sair da luta eliminado sem perder vida, a luta continua para o outro (quem entrou depois sai na hora, o dono volta no fim); versao do Lua no menu principal (languages\\..\\ui.csv); torneio: formatos das lutas por fase (64/32: 4x8 4x4 2x8; 16: 4x4 2x8 4x2 2x4; 8: 4x2 2x4 4x1 2x2; 4: 4x1 2x2 2x1; 2: 2x1) e o outro jogador entra sempre no lugar de um NPC; nocautes para passar no time perdedor 1/2/2 e da 4a fase em diante nenhum; cavalos do torneio (missao escolhida antes das armas + cavalo de treino se nao vier); arqueiros e besteiros com municao cheia e arma de tiro na mao; tela de saque da batalha conjunta abre logo; grupo removido sai da lista dos parados (sem Invalid Party ID); torneio com 2 jogadores: luta que volta ao mapa reabre o menu do torneio (proxima fase); equipamento do torneio vestido direto em cada lutador, aposta de 15 s; no recomeco da 1a fase eu volto primeiro a lista; armas da arena pelo script, 1a fase recomeca quando o outro entra, aceite automatico; entra ate a 3a fase, aposta entre as lutas, final sempre inimigos, premio -10% por fase perdida; preso por NPC 5 h; yama como na v119e (a correcao do Invalid Party ID fechava o jogo); grupos presos na agua ou parados de antes voltam a andar; preso por NPC sem tempo acelerado; acampar preso pelo outro jogador; soldados em alerta na batalha; emboscada da cidade com o outro jogador visivel; saque de vila em dupla novo: grude invisivel aos NPCs, pausa, batalha junto, saque volta sozinho; jogadores na mesma cidade, fase 2: luta em guerra; conferencia dos feudos; inclui o yama-1)")
+log("main.lua v136x1 carregado (o jogador 2 cria o personagem dentro do jogo; torre de cerco: 42 h a 6 h; banquete e lordes saem do feudo tomado; guerra e paz contam o reino do outro jogador, com danos e treguas iguais nos dois PCs; lordes aliados e inimigos entram na batalha conjunta; aliados nao se ferem corpo a corpo; missoes do PC2 voltam com os grupos delas; dano e reacao do golpe certos no torneio; tropas dos jogadores nascem junto na batalha conjunta; quem entra no mundo ja sabe que o outro esta lutando; mensagem velha nao troca o dono do mundo; ataque do vassalo a um reino em paz chega a quem decide as guerras; aliados so podem ajudar; defesa de cerco conjunta; guerra e paz entre os dois reinos pelo ministro; grupos guiados com animacao; grupo em luta com um jogador travado e com o icone de luta desde o encontro; grupos perto do jogador andam sem parar, na velocidade do dono; feudo negado: aceitar, sair ou virar rei; lordes copiados nascem na cidade certa e nenhum PC assume o mundo com copias faltando; Acampar abre no 1o clique; feudos do rei vermelhos para o vassalo; cada jogador tem o seu relogio e so o dono do mundo cria grupos (copias iguais no outro PC); companheiro vassalo nos dois PCs; crash do mapa: batalhas nao sao mais encerradas duas vezes; gado do outro jogador aparece como gado; auxiliar: conexao nao cai mais quando o PC trava alguns segundos (espera 15 s; checagem do jogo em segundo plano); cavalo dos bonecos de volta como na v120i (o andar de verdade teleportava mais); torneio: Tab = sair da luta eliminado sem perder vida, a luta continua para o outro (quem entrou depois sai na hora, o dono volta no fim); versao do Lua no menu principal (languages\\..\\ui.csv); torneio: formatos das lutas por fase (64/32: 4x8 4x4 2x8; 16: 4x4 2x8 4x2 2x4; 8: 4x2 2x4 4x1 2x2; 4: 4x1 2x2 2x1; 2: 2x1) e o outro jogador entra sempre no lugar de um NPC; nocautes para passar no time perdedor 1/2/2 e da 4a fase em diante nenhum; cavalos do torneio (missao escolhida antes das armas + cavalo de treino se nao vier); arqueiros e besteiros com municao cheia e arma de tiro na mao; tela de saque da batalha conjunta abre logo; grupo removido sai da lista dos parados (sem Invalid Party ID); torneio com 2 jogadores: luta que volta ao mapa reabre o menu do torneio (proxima fase); equipamento do torneio vestido direto em cada lutador, aposta de 15 s; no recomeco da 1a fase eu volto primeiro a lista; armas da arena pelo script, 1a fase recomeca quando o outro entra, aceite automatico; entra ate a 3a fase, aposta entre as lutas, final sempre inimigos, premio -10% por fase perdida; preso por NPC 5 h; yama como na v119e (a correcao do Invalid Party ID fechava o jogo); grupos presos na agua ou parados de antes voltam a andar; preso por NPC sem tempo acelerado; acampar preso pelo outro jogador; soldados em alerta na batalha; emboscada da cidade com o outro jogador visivel; saque de vila em dupla novo: grude invisivel aos NPCs, pausa, batalha junto, saque volta sozinho; jogadores na mesma cidade, fase 2: luta em guerra; conferencia dos feudos; inclui o yama-1)")
 
 -- v89: IDIOMA do mod (pt-BR / ingles). O coop_launcher grava o idioma do jogo (Documentos\Mount&Blade Warband\
 -- language.txt) e o auxiliar copia para lua\coop_idioma.txt ("idioma=pt" ou "idioma=en"); relido a cada 3 s.
@@ -1722,7 +1722,7 @@ local repProxScan = 0
 local repEnviado = {}              -- id -> "qx,qy" enviado por ultimo
 local repSeq = 0
 local repUltEnvio, repUltKey, repUltLeitura = 0, 0, 0
-local repUltimoIn = ler("coop_snap_in.txt")     -- snapshots antigos de outra sessao sao ignorados
+local repUltimoIn = {}            -- arquivo -> ultima entrada ja lida
 local repEraDono = false
 repDono = "host"                   -- (local declarado antes do calcular_autoridade) quem detem o estado mais recente: "host" ou "join"
 local repEpoca = 0                 -- sobe 1 a cada troca de dono
@@ -1761,6 +1761,7 @@ local repStats = { env = 0, key = 0, rec = 0, ap = 0, nome = 0, ign = 0, perto =
 -- v39: estado e funcoes novas ficam nesta tabela (o arquivo esta perto do limite de 200 variaveis locais do Lua)
 local CO = {
   cur = 1, posT = -100000, jog = {}, rep = {}, tent = {}, scr = nil, band = nil, reinos = nil, iac = {}, suT = 0,
+  replica_inputs = { "coop_snap_in.txt", "coop_x_event_3.txt", "coop_x_event_4.txt" },
   BL_DIST = 200,                  -- v106: distancia minima entre os dois exercitos no comeco da batalha (m)
   SLOT_MEU = 40,                  -- v106: slot de agente = 1 nos meus soldados (painel de ordens conta como "Nos")
   COR_RAPIDEZ = 6,                -- correcao suave: fracao do erro corrigida por segundo (6 = ~0,17 s para 63%)
@@ -1828,6 +1829,13 @@ function CO.ident(id)
   return h
 end
 
+function CO.ignore_previous_replica_inputs()
+  for _, path in ipairs(CO.replica_inputs) do
+    repUltimoIn[path] = ler(path)
+  end
+end
+CO.ignore_previous_replica_inputs()
+
 local repLimpo = false
 local function replica_reiniciar()
   if repLimpo then return end
@@ -1840,7 +1848,7 @@ local function replica_reiniciar()
   repTarefa, repMont, RV = nil, nil, rv_novo()
   CO.cur, CO.rep, CO.tent, CO.iac = 1, {}, {}, {}
   repPeer ={ dono = nil, epoca = 0, versao = 0, req = 0, t = -100000 }
-  repUltimoIn = ler("coop_snap_in.txt")
+  CO.ignore_previous_replica_inputs()
   if CO.esp_zerar then CO.esp_zerar(); CO.seg_zerar(); if not CO.noMenuPrincipal then CO.esp_marca(0) end end     -- v123 (no menu principal nao ha grupos)
 end
 
@@ -3215,7 +3223,7 @@ end
 
 local function rep_remover_grupo(id, h, meuX, meuY, principal)
   local maxFixa = rep_max_fixa()
-  if not (maxFixa and id > maxFixa and id ~= principal and id ~= ghost) then return true end
+  if not (maxFixa and id > maxFixa and id ~= principal and id ~= ghost and not CO.XJ.eh(id)) then return true end
   local okA, ativo = pcall(game.party_is_active, id)
   if not (okA and ativo == true) then return true end
   game.str_store_party_name(5, id)
@@ -3522,18 +3530,24 @@ end
 local function rep_ler(agora, papel)
   if agora - repUltLeitura < REP_LEITURA then return end
   repUltLeitura = agora
-  local t = ler("coop_snap_in.txt")
-  if t and t ~= repUltimoIn then
-    local inteiro = t:match("^(.-)%$%s*$")                         -- sem o "$" no fim: arquivo lido no meio da escrita
-    if not inteiro then
-      repStats.parcial = repStats.parcial + 1
-      return                                                        -- (nao marca como lido: tenta de novo na proxima leitura)
-    end
-    repUltimoIn = t
-    local ok, err = pcall(rep_aplicar, inteiro, agora, papel)
-    if not ok and not repErroLogado then
-      repErroLogado = true
-      log("replica: erro ao aplicar snapshot: " .. tostring(err))
+  local count = repDono == papel and #CO.replica_inputs or 1
+  for index = 1, count do
+    local path = CO.replica_inputs[index]
+    local t = ler(path)
+    if t and t ~= "" and t ~= repUltimoIn[path] then
+      local inteiro = t:match("^(.-)%$%s*$")
+      if not inteiro then
+        repStats.parcial = repStats.parcial + 1                   -- arquivo parcial: tenta de novo na proxima leitura
+      else
+        repUltimoIn[path] = t
+        if index == 1 or inteiro:match("^%d+|%d+|%a+|E|") then
+          local ok, err = pcall(rep_aplicar, inteiro, agora, papel)
+          if not ok and not repErroLogado then
+            repErroLogado = true
+            log("replica: erro ao aplicar snapshot: " .. tostring(err))
+          end
+        end
+      end
     end
   end
 end

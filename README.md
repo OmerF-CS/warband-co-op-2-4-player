@@ -21,13 +21,14 @@ To just play, use the Workshop version. This repository is for people who want t
 
 ## 3-4 players (experimental, off by default)
 
-The host creates `lua\coop_max_jogadores.txt` containing `3` or `4`. Without the file nothing changes (2 players). Everyone needs the same mod version.
+The host creates `lua\coop_max_jogadores.txt` containing `3` or `4`. Without the file nothing changes (2 players). Use the same experimental build on all PCs, including player 2. The Lua log identifies this build as `v136x1`.
 
 - Player 1 (host) and player 2 play exactly as before. Players 3 and 4 join afterwards with the same IP.
 - Players 3 and 4 get the host's world, see everyone on the map, and parties they defeat disappear for all.
 - Players 3 and 4 never own the world state. If player 2 leaves, they are disconnected and must join again.
 - **Not supported yet for players 3 and 4:** battles, duels, trades or vassalage with other players; sieges and own kingdoms are not shared.
-- Network side: `coop_tools/coop_extras.py`. Map side: `CO.XJ` in `lua/main.lua`.
+- Network side: `coop_tools/coop_extras.py`. Map side: `CO.XJ` in `lua/main.lua`. Each extra player's battle notices have a separate input file on the current world owner's PC.
+- Windows WSE2 1.1.5.8 loopback testing covered three and four game clients, campaign save transfer, movement, capacity, and simultaneous AI-party defeat notices with either player as world owner. The defeat checks used test fixtures in the real campaign map.
 - Tests without the game: `python2.7 testes/teste_extras.py`; in a **copy** of `lua/`: `lua5.1 teste_mapa.lua host 1` (or `join 2`, `join 3`, `join 4`).
 
 ## Building
